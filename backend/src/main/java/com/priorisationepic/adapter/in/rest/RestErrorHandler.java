@@ -15,17 +15,23 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -34,7 +40,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * unique des messages d'erreur du back (FR-027).
  */
 @RestControllerAdvice
-public class RestErrorHandler extends ResponseEntityExceptionHandler {
+public class RestErrorHandler extends ResponseEntityExceptionHandler
+    implements ResponseBodyAdvice<Object> {
 
   static final URI ABOUT_BLANK = URI.create("about:blank");
   private static final Logger LOG = LoggerFactory.getLogger(RestErrorHandler.class);
@@ -193,6 +200,30 @@ public class RestErrorHandler extends ResponseEntityExceptionHandler {
       problem.setType(ABOUT_BLANK);
     }
     return super.createResponseEntity(body, headers, statusCode, request);
+  }
+
+  @Override
+  public boolean supports(
+      MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
+    return true;
+  }
+
+  /**
+   * Depuis Spring 7.1, {@code instance} n'est plus renseigné d'office ; le contrat l'attend : on y
+   * met le chemin de la requête quand il manque.
+   */
+  @Override
+  public @Nullable Object beforeBodyWrite(
+      @Nullable Object body,
+      MethodParameter returnType,
+      MediaType selectedContentType,
+      Class<? extends HttpMessageConverter<?>> selectedConverterType,
+      ServerHttpRequest request,
+      ServerHttpResponse response) {
+    if (body instanceof ProblemDetail problem && problem.getInstance() == null) {
+      problem.setInstance(URI.create(request.getURI().getRawPath()));
+    }
+    return body;
   }
 
   private ProblemDetail problem(HttpStatus status, String messageKey, Locale locale) {
