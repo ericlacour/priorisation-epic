@@ -85,8 +85,7 @@ type Tab = 'valid' | 'rejected' | 'warnings';
         <p class="small">
           {{ messages.expectedHeaders }}
           @for (header of headers(); track header; let last = $last) {
-            <code>{{ header }}</code
-            >{{ last ? '.' : ', ' }}
+            <code>{{ header }}</code>{{ last ? '.' : ', ' }}
           }
           <a [href]="templateUrl()" download>{{ messages.template }}</a>
         </p>
@@ -101,16 +100,19 @@ type Tab = 'valid' | 'rejected' | 'warnings';
         @if (preview(); as preview) {
           <div class="stats">
             <div class="stat ok">
-              <b>{{ preview.validRows.length }}</b
-              ><span class="small">{{ messages.stats.valid }}</span>
+              <b>{{ preview.validRows.length }}</b><span class="small">{{
+                messages.stats.valid
+              }}</span>
             </div>
             <div class="stat ko">
-              <b>{{ preview.rejectedRows.length }}</b
-              ><span class="small">{{ messages.stats.rejected }}</span>
+              <b>{{ preview.rejectedRows.length }}</b><span class="small">{{
+                messages.stats.rejected
+              }}</span>
             </div>
             <div class="stat wn">
-              <b>{{ preview.warnings.length }}</b
-              ><span class="small">{{ messages.stats.warnings }}</span>
+              <b>{{ preview.warnings.length }}</b><span class="small">{{
+                messages.stats.warnings
+              }}</span>
             </div>
           </div>
           @if (scaleNotice(); as notice) {
